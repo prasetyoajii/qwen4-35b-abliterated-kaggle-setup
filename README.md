@@ -23,7 +23,7 @@ Repo ini berisi satu notebook utama:
 qwen4-35b-abliterated-kaggle.ipynb
 ```
 
-Notebook ini adalah **turunan dan pengembangan dari referensi setup berbasis Ollama** (`all_uncensored_ai_kaggle_ollama.ipynb`). Alur dasarnya tetap sama — cek resource, verifikasi model, jalankan server lokal, smoke test, buka tunnel publik, dan ekspor config klien — tetapi runtime-nya diganti ke **llama.cpp** dan modelnya diganti ke **Qwen4-35B-A3B abliterated** dari SC117.
+Notebook ini adalah **turunan dan pengembangan dari referensi setup berbasis Ollama**. Alur dasarnya tetap sama — cek resource, verifikasi model, jalankan server lokal, smoke test, buka tunnel publik, dan ekspor config klien — tetapi runtime-nya diganti ke **llama.cpp**.
 
 Tidak ada bobot model yang disimpan di repo ini. Notebook mengunduh file dari Hugging Face dengan revisi pinned atau memakai dataset Kaggle yang di-attach.
 
