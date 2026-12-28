@@ -15,6 +15,15 @@ Notebook siap pakai untuk menjalankan **Qwen4-35B-A3B abliterated (UD-Q4_K_M + M
 
 ---
 
+## ⚠️ Syarat penggunaan
+
+- **Akun Kaggle wajib sudah verifikasi nomor telepon.** Kaggle membatasi akses **GPU** (termasuk GPU T4 ×2) dan **Internet** hanya untuk akun yang nomor teleponnya sudah terverifikasi. Tanpa verifikasi, opsi accelerator GPU dan Internet tidak bisa dipakai sehingga notebook ini tidak dapat dijalankan.
+- Lakukan verifikasi di Kaggle: **Settings → Phone verification** (atau ikuti tautan verifikasi yang muncul saat mencoba mengaktifkan GPU).
+- Notebook ini hanya untuk eksperimen lokal/pribadi. Gunakan secara bertanggung jawab dan patuhi hukum serta kebijakan Kaggle, Hugging Face, dan Cloudflare.
+- Jangan membagikan URL tunnel Cloudflare maupun API key `sk-qwen4-...` milikmu.
+
+---
+
 ## ✨ Tentang repo ini
 
 Repo ini berisi satu notebook utama:
@@ -135,7 +144,7 @@ Urutan detail di notebook:
 | RAM | ~29 GiB (tabel PLE memakai ~10,7 GiB) |
 | Scratch `/tmp` | ≥ **42 GiB bebas** jika download di sesi ini; dataset attached hanya butuh ruang kecil |
 | Batas Output `/kaggle/working` | ~19,5 GB — hanya untuk log & config kecil; model tidak disimpan di sini |
-| Akun | Kaggle dengan verifikasi nomor telepon untuk GPU + internet |
+| Akun | **Wajib verifikasi nomor telepon** agar GPU T4 ×2 dan Internet bisa diaktifkan di Kaggle |
 
 ---
 
