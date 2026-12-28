@@ -1,0 +1,30 @@
+# Jupyter / Python
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local runtime artifacts & logs
+*.log
+qwen4-api.json
+qwen4-api.env
+uncensored-ai-api.json
+uncensored-ai-api.env
+qwen4-abliterated/
+*.gguf
+*.ggml
+
+# Secrets / credentials
+.env
+.env.*
+kaggle.json
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
