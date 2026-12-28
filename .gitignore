@@ -19,6 +19,7 @@ qwen4-abliterated/
 # Secrets / credentials
 .env
 .env.*
+!.env.example
 kaggle.json
 *.pem
 *.key

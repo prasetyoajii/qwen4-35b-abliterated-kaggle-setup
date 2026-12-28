@@ -74,6 +74,7 @@ Karena itu notebook ini memakai `llama-server` dan menyediakan fallback konfigur
 - ✅ **Optimasi 2×T4** — tensor split, PLE di CPU, KV cache `q8_0`, flash attention, MTP draft 2, projector vision di CPU.
 - ✅ **Fallback startup** — tensor 128K → layer 128K → tensor 64K → layer 32K tanpa MTP.
 - ✅ **Smoke test lengkap** — chat OpenAI-compatible, tool calling, input gambar, pengukuran tok/s + acceptance MTP.
+- ✅ **Upload dataset opsional** — cell upload siap pakai (default `RUN_UPLOAD = False`) untuk menyimpan model dari `/tmp` ke private Kaggle Dataset.
 - ✅ **Cloudflare Quick Tunnel** — retry otomatis saat kena rate limit, verifikasi API publik, ekspor `qwen4-api.json` & `qwen4-api.env`.
 - ✅ **Autentikasi nyata** — `llama-server` dijalankan dengan `--api-key`; request tanpa Bearer key ditolak.
 
@@ -83,9 +84,11 @@ Karena itu notebook ini memakai `llama-server` dan menyediakan fallback konfigur
 
 ```text
 .
-├── qwen4-35b-abliterated-kaggle.ipynb   # Notebook utama
+├── qwen4-35b-abliterated-kaggle.ipynb   # Notebook utama (25 cell)
 ├── README.md                            # Dokumentasi ini
-└── .gitignore                           # Mengabaikan checkpoint, log, dan file secret
+├── .env.example                         # Template kredensial (aman di-commit)
+├── .gitignore                           # Mengabaikan .env, checkpoint, log, dan file secret
+└── .env                                 # Lokal saja — TIDAK di-commit
 ```
 
 ---
@@ -113,7 +116,7 @@ Urutan detail di notebook:
 1. **Cek GPU, RAM, dan scratch** — memastikan dua T4 terdeteksi dan ruang `/tmp` cukup.
 2. **Verifikasi repo Hugging Face** — cek 3 file pinned beserta ukuran byte.
 3. **Install llama.cpp & helper** — prebuilt CUDA 12.8 + `huggingface_hub` + `hf_xet`.
-4. **Sumber model** — deteksi `/kaggle/input`, atau download ke `/tmp` (butuh ≥42 GiB bebas).
+4. **Sumber model** — deteksi `/kaggle/input`, atau download ke `/tmp` (butuh ≥42 GiB bebas). Tersedia **cell upload opsional** (`RUN_UPLOAD = True`) untuk membuat private Kaggle Dataset dari `/tmp`.
 5. **Jalankan `llama-server`** — konteks 128K, KV `q8_0`, PLE di CPU, tensor split, MTP draft 2, fallback otomatis.
 6. **Smoke test lokal** — chat `/v1`, tool calling, vision, ukur `tok/s` dan acceptance MTP.
 7. **Install Cloudflare Tunnel**.
@@ -175,34 +178,30 @@ Tujuan: sesi berikutnya **tidak perlu download 33,6 GiB lagi**.
    └── mmproj-BF16.gguf
    ```
 
-2. Tambahkan `KAGGLE_USERNAME` dan `KAGGLE_KEY` di **Add-ons → Secrets**, lalu aktifkan untuk notebook ini.
-3. Buat `dataset-metadata.json` di folder model:
+2. Siapkan kredensial Kaggle:
+   - **Di Kaggle Notebook:** tambahkan `KAGGLE_USERNAME` dan `KAGGLE_KEY` di **Add-ons → Secrets**, lalu aktifkan untuk notebook ini.
+   - **Di lokal / repo:** salin `.env.example` menjadi `.env`, lalu isi kredensial asli. `.env` sudah di-`.gitignore` dan **tidak akan ikut ter-push**.
 
-   ```python
-   from pathlib import Path
-   import json
-
-   model_dir = Path("/tmp/qwen4-abliterated")
-   metadata = {
-       "title": "Qwen4 35B A3B Abliterated UD-Q4_K_M",
-       "id": "USERNAME/qwen4-35b-abliterated-ud-q4-km",
-       "licenses": [{"name": "other"}],
-   }
-   (model_dir / "dataset-metadata.json").write_text(
-       json.dumps(metadata, indent=2), encoding="utf-8"
-   )
+   ```bash
+   cp .env.example .env
+   # edit .env -> isi KAGGLE_USERNAME dan KAGGLE_KEY
    ```
 
-4. Upload:
+3. Jalankan cell **upload opsional** yang ada tepat setelah cell download (cell setelah catatan dataset):
+   - Default-nya `RUN_UPLOAD = False` agar `Run All` tidak otomatis meng-upload 33,6 GiB setiap sesi.
+   - Ubah menjadi `RUN_UPLOAD = True`, lalu jalankan cell tersebut.
+   - Cell akan membuat `dataset-metadata.json`, membuat dataset baru dengan `kaggle datasets create -p /tmp/qwen4-abliterated --dir-mode tar`, atau otomatis `kaggle datasets version` jika dataset sudah ada.
+
+   Jika ingin menjalankan manual lewat console/terminal Kaggle, perintah intinya:
 
    ```bash
    pip install -q kaggle
    kaggle datasets create -p /tmp/qwen4-abliterated --dir-mode tar
-   # Jika dataset sudah ada dan ingin menambah versi:
+   # Jika dataset sudah ada:
    # kaggle datasets version -p /tmp/qwen4-abliterated -m "Qwen4 UD-Q4_K_M + mmproj" --dir-mode tar
    ```
 
-5. Sesi berikutnya: buka notebook → **Add Input** → pilih private dataset tersebut. Kaggle me-mount-nya read-only di `/kaggle/input/<nama-dataset>/...`. Notebook mendeteksi 3 file berdasarkan nama + ukuran byte, melewati download, dan `llama.cpp` membaca langsung dari `/kaggle/input` tanpa copy ke `/tmp`.
+4. Sesi berikutnya: buka notebook → **Add Input** → pilih private dataset tersebut. Kaggle me-mount-nya read-only di `/kaggle/input/<nama-dataset>/...`. Notebook mendeteksi 3 file berdasarkan nama + ukuran byte, melewati download, dan `llama.cpp` membaca langsung dari `/kaggle/input` tanpa copy ke `/tmp`.
 
 Dataset berukuran 33,6 GiB, jauh di bawah limit **200 GB per dataset** Kaggle. Upload 33,6 GiB membutuhkan waktu dan memakai durasi sesi, jadi lakukan sekali saja.
 
@@ -358,7 +357,8 @@ Log utama:
 
 - `llama-server` dijalankan dengan `--api-key`; **jangan bagikan** URL tunnel + API key.
 - API key di-generate ulang per sesi kecuali kamu mengisi secret `LLAMA_API_KEY` di Kaggle Secrets.
-- Jangan commit file `qwen4-api.env`, `qwen4-api.json`, log, atau kredensial Kaggle ke Git — sudah dicantumkan di `.gitignore`.
+- Jangan commit file `.env`, `qwen4-api.env`, `qwen4-api.json`, log, atau kredensial Kaggle ke Git — semuanya sudah dicantumkan di `.gitignore`. Hanya `.env.example` yang berisi placeholder dan aman di-commit.
+- Di mesin lokal: `cp .env.example .env` lalu isi kredensial; file `.env` akan diabaikan Git. Cek dengan `git status --ignored` bila ragu.
 - Tunnel Cloudflare bersifat sementara dan mati saat sesi Kaggle berakhir.
 - Notebook mematikan Web UI llama.cpp (`--no-webui`) dan hanya listen di `127.0.0.1`.
 
