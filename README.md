@@ -86,6 +86,7 @@ Karena itu notebook ini memakai `llama-server` dan menyediakan fallback konfigur
 - ✅ **Upload dataset opsional** — cell upload siap pakai (default `RUN_UPLOAD = False`) untuk menyimpan model dari `/tmp` ke private Kaggle Dataset.
 - ✅ **Cloudflare Quick Tunnel** — retry otomatis saat kena rate limit, verifikasi API publik, ekspor `qwen4-api.json` & `qwen4-api.env`.
 - ✅ **Autentikasi nyata** — `llama-server` dijalankan dengan `--api-key`; request tanpa Bearer key ditolak.
+- ✅ **Keep-alive cell** — mencegah Kaggle mematikan interactive session setelah ~20 menit idle saat kamu mengobrol lewat API/tunnel.
 
 ---
 
@@ -93,7 +94,7 @@ Karena itu notebook ini memakai `llama-server` dan menyediakan fallback konfigur
 
 ```text
 .
-├── qwen4-35b-abliterated-kaggle.ipynb   # Notebook utama (25 cell)
+├── qwen4-35b-abliterated-kaggle.ipynb   # Notebook utama (27 cell)
 ├── README.md                            # Dokumentasi ini
 ├── .env.example                         # Template kredensial (aman di-commit)
 ├── .gitignore                           # Mengabaikan .env, checkpoint, log, dan file secret
@@ -164,6 +165,17 @@ Urutan detail di notebook:
 6. Masukkan Base URL + API key + model ke klien OpenAI-compatible atau agen favoritmu (contoh di bawah).
 
 > URL tunnel dan API key hanya hidup selama sesi Kaggle aktif. Session baru = URL baru (dan key baru jika tidak memakai Kaggle Secret).
+
+### 🕒 Mencegah session mati saat mengobrol dengan model
+
+Kaggle mematikan **interactive session** setelah ±20 menit tanpa aktivitas di UI notebook, walaupun kamu masih mengirim chat lewat OpenCode/API. Request ke `llama-server` via tunnel tidak dihitung sebagai aktivitas notebook.
+
+Notebook menyediakan **cell Keep-alive (Bagian 11)**:
+
+- **Interactive:** biarkan cell keep-alive tetap running selama memakai API. Tekan Stop/Interrupt kalau perlu mengedit notebook — server & tunnel tetap hidup.
+- **Paling andal — background:** attach dataset model, lalu **Save Version → Save & Run All (Commit)**. Cell keep-alive menahan run sampai `MAX_KEEPALIVE_HOURS` (default 6 jam) dan browser boleh ditutup. URL + API key ada di log run / `qwen4-api.env`.
+- Cell memantau `llama-server` dan `cloudflared` setiap 60 detik; kalau salah satu mati, hentikan cell lalu jalankan ulang cell terkait.
+- Batas keras Kaggle tetap berlaku (maks 12 jam GPU, kuota mingguan). Hentikan sesi setelah selesai.
 
 ---
 
@@ -352,6 +364,7 @@ curl "$OPENAI_BASE_URL/chat/completions" \
 | Remote Files Kaggle gagal | Jangan pakai Remote Files untuk link HF 23 GB+; download di notebook lalu upload dari `/tmp` via Kaggle API/CLI |
 | Tunnel gagal / rate limit | Cell tunnel retry otomatis hingga 6 kali; jalankan ulang cell tunnel jika perlu |
 | Auth error | Gunakan API key `sk-qwen4-...` yang dicetak notebook dan base URL berakhiran `/v1` |
+| Sesi Kaggle mati saat ngobrol | Biarkan cell **Keep-alive (Bagian 11)** tetap running, atau jalankan lewat **Save & Run All (Commit)** agar tidak terkena idle timeout 20 menit |
 | Download terputus | Jalankan ulang cell model; `huggingface_hub` melanjutkan file yang sudah selesai |
 
 Log utama:
